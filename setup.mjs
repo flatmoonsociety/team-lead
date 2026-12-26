@@ -140,6 +140,11 @@ function main() {
   const changes = []
   const policy = current(home, settings)
   if (command === 'configure') {
+    for (const [key, source] of installed) {
+      if (!current(home, key)?.equals(readFileSync(join(root, source)))) {
+        throw new Error('Run install before configuring. Missing or outdated file ' + key)
+      }
+    }
     const config = readConfig(home)
     if (v.direct !== undefined) {
       if (!['on', 'off'].includes(v.direct)) throw new Error('Use --direct on or --direct off')

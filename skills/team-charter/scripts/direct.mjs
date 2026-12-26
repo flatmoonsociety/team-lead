@@ -24,7 +24,8 @@ function executable(name) {
     const paths = name === 'codex'
       ? [join(pkg, 'node_modules', '@openai', 'codex-win32-' + process.arch, vendor),
         join(pkg, vendor), join(dir, 'node_modules', '@openai', 'codex-win32-' + process.arch, vendor)]
-      : [join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'claude.exe')]
+      : [join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'claude.exe'),
+        join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe')]
     for (const path of paths) if (existsSync(path)) return path
   }
   throw new Error('Install the native ' + name + ' CLI on PATH before using direct mode')

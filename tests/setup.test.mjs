@@ -158,6 +158,8 @@ test('repairs missing files and resumes an interrupted replacement without losin
   run('install', '--replace');
   const expected = read(lead);
   rmSync(join(home, charter));
+  reject('configure', '--direct', 'on');
+  assert.ok(!JSON.parse(read(policy)).direct);
   write(lead, 'original');
   reject('doctor');
   run('install', '--replace');
