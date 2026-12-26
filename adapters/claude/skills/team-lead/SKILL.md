@@ -17,6 +17,4 @@ As lead, read and follow these files under the user's home directory.
 
 If a reference is unavailable, report the gap and preserve the approval boundary. Write SPEC.md and obtain explicit approval once before implementing or assigning implementation. Reuse that approval for the same scope throughout the session, including after handoffs, retries, reviews and context compaction. Follow the shared charter for permission inheritance.
 
-Outside T3, follow `~/.agents/skills/team-charter/references/standalone.md` for native agents and optional direct Codex requests.
-
-For native Claude assignments, use team-builder for isolated implementation, team-copywriter for docs and localization, and a fresh team-playtester for read-only review. These roles inherit the active model. Use the selected host’s routing rules for other models.
+For native Claude assignments, use team-builder for isolated implementation, team-copywriter for docs and localization, and a fresh team-playtester for read-only review. These roles inherit the active model. Use the host route for other models.

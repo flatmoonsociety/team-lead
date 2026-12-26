@@ -16,7 +16,6 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const usage = `node setup.mjs install [--targets codex,claude,gemini] [--replace]
 node setup.mjs configure [--profile quality|balanced|lean] [--max-parallel N]
                          [--review prefer-cross-family|require-cross-family|any] [--lead ID]
-                         [--direct on|off] [--claude-profile NAME] [--codex-profile NAME]
 node setup.mjs doctor [--targets codex,claude,gemini]
 node setup.mjs uninstall
 All commands accept --home PATH and --dry-run. Default target is codex.
@@ -25,8 +24,7 @@ For named home profiles use targets like claude_work or codex-work.`
 // This allowlist also bounds reads and removals if an installation record is damaged.
 function payload(targets) {
   const files = new Map()
-  for (const file of ['SKILL.md', 'references/team-lead.md', 'references/routing.md',
-    'references/standalone.md', 'scripts/team.mjs', 'scripts/direct.mjs', 'scripts/catalog.mjs']) {
+  for (const file of ['SKILL.md', 'references/team-lead.md', 'references/routing.md', 'scripts/team.mjs']) {
     files.set('.agents/skills/team-charter/' + file, 'skills/team-charter/' + file)
   }
   for (const profile of targets) {
@@ -108,14 +106,13 @@ function main() {
   const str = { type: 'string' }
   const { values: v, positionals: args } = parseArgs({
     options: { home: str, targets: str, 'dry-run': flag, replace: flag, help: flag,
-      profile: str, 'max-parallel': str, review: str, lead: str, direct: str,
-      'codex-profile': str, 'claude-profile': str },
+      profile: str, 'max-parallel': str, review: str, lead: str },
     allowPositionals: true
   })
   if (v.help) return console.log(usage)
   const [command] = args
   const flags = { install: ['targets', 'replace'], doctor: ['targets'], uninstall: [],
-    configure: ['profile', 'max-parallel', 'review', 'lead', 'direct', 'codex-profile', 'claude-profile'] }
+    configure: ['profile', 'max-parallel', 'review', 'lead'] }
   if (args.length !== 1 || !Object.hasOwn(flags, command) ||
       Object.keys(v).some(k => !['home', 'dry-run', ...flags[command]].includes(k))) {
     throw new Error(usage)
@@ -140,21 +137,7 @@ function main() {
   const changes = []
   const policy = current(home, settings)
   if (command === 'configure') {
-    for (const [key, source] of installed) {
-      if (!current(home, key)?.equals(readFileSync(join(root, source)))) {
-        throw new Error('Run install before configuring. Missing or outdated file ' + key)
-      }
-    }
     const config = readConfig(home)
-    if (v.direct !== undefined) {
-      if (!['on', 'off'].includes(v.direct)) throw new Error('Use --direct on or --direct off')
-      config.direct = v.direct === 'on'
-    }
-    for (const name of ['codex', 'claude']) {
-      const profile = v[name + '-profile']
-      if (profile === 'default') delete config[name + 'Profile']
-      else if (profile !== undefined) config[name + 'Profile'] = profile
-    }
     if (v.profile !== undefined) config.profile = v.profile
     if (v.review !== undefined) config.review = v.review
     if (v.lead !== undefined) config.preferredLead = v.lead
@@ -212,7 +195,6 @@ function main() {
   }
   if (command === 'doctor') {
     return console.log('OK: ' + installed.size + ' files and valid config for ' + state.targets.join(', ') +
-      '. Standalone cross-provider calls: ' + (readConfig(home).direct ? 'on' : 'off') +
       '. Live provider access is checked by the lead.')
   }
   // Save originals before replacing anything. Remove the record last on uninstall.

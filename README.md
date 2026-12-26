@@ -4,7 +4,7 @@
 
 Give one coding agent responsibility for a change from spec to verification. The lead chooses a team from your available models, splits independent work, and asks fresh reviewers to test the integrated result. You approve the spec once and keep control of delivery.
 
-Run Team Lead in **Codex**, **Claude Code** or **T3 Code**. Start the conversation with your preferred lead. It stays in charge throughout the task. The default configuration prefers GPT-6.3 Astra and includes Claude Fable 5.2, Opus 5.6, GPT-6.2 Sol and Claude Sonnet 5.6. You can change every model.
+Designed for **T3 Code** with **GPT-6.3 Astra** leading. The default pool includes Claude Fable 5.2, Opus 5.6, GPT-6.2 Sol and Claude Sonnet 5.6. You can change every model. Start the thread with your preferred lead. A skill cannot switch the model already running the conversation.
 
 ## Install
 
@@ -17,40 +17,17 @@ node setup.mjs install
 node setup.mjs doctor
 ```
 
-The default install adds the Codex skills and shared charter for your user account. To start the workflow from either standalone client, install both adapters from the clone. Append `,gemini` to the target list for the optional Gemini adapter.
+This installs the Codex entry points and shared charter for your user account. To also start the workflow from Claude or Gemini, run the following from the clone.
 
 ```sh
-node setup.mjs install --targets codex,claude
+node setup.mjs install --targets codex,claude,gemini
 ```
 
-Restart your agent session to discover the skills. The Claude adapter also includes three native agent roles. Standalone sessions use their own host's agents by default. In T3, the default Codex install can already delegate to a connected Claude provider.
-
-### Optional cross-provider work without T3
-
-Install both CLIs and sign in to each. The lead needs permission to run Node.js and the other CLI, with network access to its provider. Enable direct mode to let Codex request help from Claude Code or vice versa. These requests share the supplied material with the other provider and can consume credits.
-
-```sh
-node setup.mjs configure --direct on
-```
-
-Check either direction without sending a model prompt. Each command checks the opposite CLI's login and lists eligible models.
-
-```sh
-node "$HOME/.agents/skills/team-charter/scripts/direct.mjs" list --from codex
-node "$HOME/.agents/skills/team-charter/scripts/direct.mjs" list --from claude
-```
-
-Direct requests use the CLI environment by default. To select a named sign-in directory, use `node setup.mjs configure --claude-profile claude_work` or `node setup.mjs configure --codex-profile codex-work`. Pass `default` as the profile name to clear that override. Installing skills into a named profile is a separate step.
-
-The workflow reserves direct requests for the lead. Each runs in a fresh session in a temporary directory. The lead sends a self-contained brief and only the authorized material needed for that assignment. Direct workers review supplied changes or propose code and copy. The lead or an isolated native agent applies changes and runs project checks.
-
-[Claude Code](https://code.claude.com/docs/en/cli-reference) runs with `--restricted`. [Codex](https://developers.openai.com/codex/noninteractive) runs in ephemeral read-only mode with its shell disabled and user configuration excluded. Direct workers have no project checkout, write access or publishing role.
-
-Use `node setup.mjs configure --direct off` to return to native agents only. T3 always uses its own delegation tools and never falls back to direct mode.
+Restart your agent session so it discovers the skills. You can dispatch from a Codex lead to a connected Claude provider in T3 with just the default install. The extra adapters let those hosts read the same workflow and add three native Claude roles.
 
 ## Try it
 
-In Codex or a T3 conversation led by Codex, try this prompt.
+Start a new T3 conversation with Astra selected and send this prompt.
 
 ```text
 $team-lead Add CSV export to the orders screen.
@@ -58,10 +35,10 @@ Respect active filters, preserve Unicode and test empty exports.
 Keep changes local. Show me the spec and proposed team first.
 ```
 
-In Claude Code, replace `$team-lead` with `/team-lead`. To draft a handoff without dispatching anyone, use `$brief` or `/brief`.
+On Claude, use `/team-lead`. To draft a handoff without dispatching anyone, use `$brief` or `/brief`.
 
 1. **Plan.** The lead inspects the project and live capabilities, seeks read-only advice when useful and writes `SPEC.md`. It waits for your approval before implementation.
-2. **Build.** The lead owns the hardest part and the integration. Independent builders use separate host-managed worktrees where available. Without isolation the lead keeps the edits. Shared decisions and changed assumptions go back to the affected owners.
+2. **Build.** The lead owns the hardest part and the integration. Independent builders work on disjoint slices in host-managed worktrees. Shared decisions and changed assumptions go back to the affected owners.
 3. **Review.** Fresh reviewers get the criteria and a pinned revision or complete change. They check behavior and failure cases, reproduce defects and return PASS, FAIL or BLOCKED. After fixes, the lead requests a fresh check of the updated artifact.
 4. **Verify.** The lead runs the project's checks and reports model execution, coverage, fixes and remaining uncertainty. Approval of the spec alone never authorizes a push, merge or deployment.
 
@@ -102,9 +79,9 @@ Use the exact driver and model IDs from your host. Keep the same `family` for mo
 
 ### What runs automatically
 
-The skill instructs the lead to inspect the active host's capabilities, filter the pool and pick a model for **each assignment**. The [local helper](skills/team-charter/scripts/team.mjs) validates configuration and filters disabled instances, unsupported options and unavailable routes. The lead uses task risk, available tools, independent coverage and cost to choose among the candidates. See [routing and review rules](skills/team-charter/references/routing.md).
+The skill instructs the lead to inspect T3's capabilities, filter the pool and pick a model for **each assignment**. The [local helper](skills/team-charter/scripts/team.mjs) validates configuration and filters disabled instances, unsupported options and unavailable routes. The lead uses task risk, available tools, independent coverage and cost to choose among the candidates. See [routing and review rules](skills/team-charter/references/routing.md).
 
-If a required route is unavailable, the lead reports the gap and supplies a handoff. Independent review requires a fresh reviewer. Under `require-cross-family`, the reviewer’s model family must also be verified. For example, `codex exec` JSON may omit the executed model. When that happens, the review can inform the lead but cannot satisfy this strict check.
+The host performs the actual delegation. The helper has no network access requirements and starts no agents. Outside T3, execution depends on the host's native tools. If a required route is unavailable, the lead reports the gap and supplies a handoff. If independent review cannot run, that check remains blocked.
 
 **Privacy and cost.** Review your provider settings and model pool before using private code. Delegated agents may receive code and use your accounts' credits. Role instructions guide behavior. Use host permissions and isolation to enforce access restrictions.
 

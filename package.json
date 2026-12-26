@@ -1,8 +1,8 @@
 {
   "name": "team-lead-skills",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Multi-agent coding skills for Codex, Claude Code and T3 Code with dynamic model selection and independent review.",
+  "description": "Adaptive multi-agent coding skills for T3 Code with independent review and a single accountable lead.",
   "license": "MIT",
   "engines": {
     "node": ">=22"

@@ -115,30 +115,6 @@ test('configuration survives adding adapters and rejects invalid edits', t => {
   assert.ok(!exists('.gemini'));
 });
 
-test('standalone calls are opt-in, validate profile names and survive updates', t => {
-  const { run, reject, read, exists } = fixture(t);
-  run('install', '--targets', 'codex,claude');
-  const config = () => JSON.parse(read(policy));
-  assert.ok(!config().direct);
-  for (const script of ['catalog', 'direct', 'team']) {
-    assert.ok(exists('.agents/skills/team-charter/scripts/' + script + '.mjs'));
-  }
-  assert.ok(exists('.agents/skills/team-charter/references/standalone.md'));
-  reject('configure', '--direct', 'yes');
-  reject('configure', '--direct', 'on', '--claude-profile', 'claude_../other');
-  reject('configure', '--codex-profile', 'claude');
-  assert.ok(!config().direct);
-  run('configure', '--direct', 'on', '--claude-profile', 'claude_work', '--codex-profile', 'codex-dev');
-  run('install');
-  assert.equal(config().direct, true);
-  assert.equal(config().claudeProfile, 'claude_work');
-  assert.equal(config().codexProfile, 'codex-dev');
-  run('configure', '--direct', 'off', '--claude-profile', 'default', '--codex-profile', 'default');
-  assert.equal(config().direct, false);
-  assert.equal(config().claudeProfile, undefined);
-  assert.equal(config().codexProfile, undefined);
-});
-
 test('named profiles share one policy and stay inside their own directories', t => {
   const { run, reject, read, exists } = fixture(t);
   reject('install', '--targets', 'claude_../../outside');
@@ -158,8 +134,6 @@ test('repairs missing files and resumes an interrupted replacement without losin
   run('install', '--replace');
   const expected = read(lead);
   rmSync(join(home, charter));
-  reject('configure', '--direct', 'on');
-  assert.ok(!JSON.parse(read(policy)).direct);
   write(lead, 'original');
   reject('doctor');
   run('install', '--replace');
