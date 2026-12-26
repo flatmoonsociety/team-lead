@@ -19,7 +19,7 @@ const provider = (id, model, overrides = {}) => ({
 
 test('filters disabled duplicates and respects an explicit instance pin', () => {
   const caps = catalog(
-    provider('off', fable, { canRunChildTask: false }),
+    provider('off', fable, { canRunChildTask: false }), provider('disabled', fable, { enabled: false }),
     provider('east', fable), provider('west', fable),
   )
   const targets = model => routes(policy(model), caps).candidates.map(c => c.target.providerInstanceId)
@@ -72,7 +72,9 @@ test('only review roles in a different family cover each author', () => {
     assert.equal(reviewer.family, 'anthropic')
     assert.deepEqual(reviewer.crossFamilyFor, ['openai'])
   }
-  assert.deepEqual(routes(defaults, caps, authors).uncovered, [])
+  const fresh = routes(defaults, { ...caps, inheritedModel: astra.model }, authors)
+  assert.deepEqual(fresh.uncovered, [])
+  assert.deepEqual(fresh.candidates.find(c => c.target.model === astra.model).crossFamilyFor, ['anthropic'])
 })
 
 test('malformed policies fail before selection', () => {

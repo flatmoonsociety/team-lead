@@ -18,7 +18,8 @@ node setup.mjs configure [--profile quality|balanced|lean] [--max-parallel N]
                          [--review prefer-cross-family|require-cross-family|any] [--lead ID]
 node setup.mjs doctor [--targets codex,claude,gemini]
 node setup.mjs uninstall
-All commands accept --home PATH and --dry-run. Default target is codex.`
+All commands accept --home PATH and --dry-run. Default target is codex.
+For named home profiles use targets like claude_work or codex-work.`
 
 // This allowlist also bounds reads and removals if an installation record is damaged.
 function payload(targets) {
@@ -26,9 +27,11 @@ function payload(targets) {
   for (const file of ['SKILL.md', 'references/team-lead.md', 'references/routing.md', 'scripts/team.mjs']) {
     files.set('.agents/skills/team-charter/' + file, 'skills/team-charter/' + file)
   }
-  for (const target of targets) {
-    if (!['codex', 'claude', 'gemini'].includes(target)) throw new Error('Unknown target ' + target)
-    const base = target === 'gemini' ? '.gemini/config' : '.' + target
+  for (const profile of targets) {
+    const match = typeof profile === 'string' && /^(?:(codex|claude)(?:[-_][a-z0-9][a-z0-9_-]*)?|gemini)$/.exec(profile)
+    if (!match) throw new Error('Unknown target ' + profile)
+    const target = match[1] ?? 'gemini'
+    const base = target === 'gemini' ? '.gemini/config' : '.' + profile
     const source = target === 'claude' ? 'adapters/claude/' : ''
     for (const skill of ['team-lead', 'brief']) {
       const path = 'skills/' + skill + '/'
@@ -41,7 +44,7 @@ function payload(targets) {
     if (target === 'claude') {
       for (const role of ['builder', 'copywriter', 'playtester']) {
         const path = 'agents/team-' + role + '.md'
-        files.set('.claude/' + path, 'adapters/claude/' + path)
+        files.set(base + '/' + path, 'adapters/claude/' + path)
       }
     }
   }
@@ -118,14 +121,18 @@ function main() {
   const dryRun = v['dry-run']
   const beforeState = current(home, manifest)
   const state = beforeState ? JSON.parse(beforeState) : { version: 1, targets: [], files: {} }
-  if (state.version !== 1 || !Array.isArray(state.targets) || !state.files) {
+  if (state.version !== 1 || !Array.isArray(state.targets) ||
+      !state.files || typeof state.files !== 'object' || Array.isArray(state.files)) {
     throw new Error('Invalid installation record')
   }
   if (!beforeState && command !== 'install') throw new Error('Run install first')
   const installed = payload(state.targets)
-  if (beforeState && (Object.keys(state.files).length !== installed.size ||
-      [...installed.keys()].some(k => !Object.hasOwn(state.files, k)))) {
-    throw new Error('Installation record does not match this version of setup.mjs')
+  for (const [key, entry] of Object.entries(state.files)) {
+    if (!installed.has(key) || !/^[a-f0-9]{64}$/.test(entry?.hash) ||
+        !(entry.original === null || (typeof entry.original === 'string' &&
+          Buffer.from(entry.original, 'base64').toString('base64') === entry.original))) {
+      throw new Error('Invalid or unsupported installation record for ' + key)
+    }
   }
   const changes = []
   const policy = current(home, settings)
@@ -153,17 +160,23 @@ function main() {
   state.targets = [...new Set([...state.targets, ...requested])]
   const conflicts = []
   for (const [key, source] of payload(state.targets)) {
-    const before = current(home, key)
     const record = state.files[key]
-    const modified = record && (!before || digest(before) !== record.hash)
-    if (modified) throw new Error('Local changes at ' + key + '. Save edits and restore the installed version first.')
+    if (!record && command === 'uninstall') continue
+    const before = current(home, key)
+    const original = record?.original == null ? null : Buffer.from(record.original, 'base64')
+    if (record && before && digest(before) !== record.hash) {
+      // After an interrupted first install a path may still contain its exact original.
+      if (!same(original, before) || !(v.replace || command === 'uninstall')) {
+        throw new Error('Local changes at ' + key + '. Save edits and restore the installed version first.')
+      }
+    }
     if (command === 'uninstall') {
-      changes.push({ key, before, after: record.original === null ? null : Buffer.from(record.original, 'base64') })
+      changes.push({ key, before, after: original })
       continue
     }
     const after = readFileSync(join(root, source))
     if (command === 'doctor') {
-      if (!before?.equals(after)) throw new Error('Update available for ' + key + '. Run install.')
+      if (!record || !before?.equals(after)) throw new Error('Missing or outdated file ' + key + '. Run install.')
       continue
     }
     if (!record && before && !before.equals(after) && !v.replace) conflicts.push(key)

@@ -115,6 +115,51 @@ test('configuration survives adding adapters and rejects invalid edits', t => {
   assert.ok(!exists('.gemini'));
 });
 
+test('named profiles share one policy and stay inside their own directories', t => {
+  const { run, reject, read, exists } = fixture(t);
+  reject('install', '--targets', 'claude_../../outside');
+  run('install', '--targets', 'claude_work,codex-local');
+  run('doctor', '--targets', 'claude_work');
+  assert.ok(!exists('.claude') && !exists('.codex'));
+  assert.ok(exists('.claude_work/agents/team-playtester.md'));
+  run('install', ...all);
+  assert.equal(read('.codex-local/skills/team-lead/SKILL.md'), read(lead));
+  run('uninstall');
+  assert.ok(!exists('.claude_work/agents/team-playtester.md'));
+});
+
+test('repairs missing files and resumes an interrupted replacement without losing originals', t => {
+  const { run, reject, read, write, home } = fixture(t);
+  write(lead, 'original');
+  run('install', '--replace');
+  const expected = read(lead);
+  rmSync(join(home, charter));
+  write(lead, 'original');
+  reject('doctor');
+  run('install', '--replace');
+  run('doctor');
+  assert.equal(read(lead), expected);
+  rmSync(join(home, lead));
+  run('uninstall');
+  assert.equal(read(lead), 'original');
+});
+
+test('updating an older file list adds new payloads and preserves pre-existing files', t => {
+  const { run, reject, read, write } = fixture(t);
+  run('install');
+  const path = '.agents/team-lead/install.json';
+  const record = JSON.parse(read(path));
+  delete record.files[lead];
+  write(path, JSON.stringify(record));
+  write(lead, 'local');
+  reject('doctor');
+  reject('install');
+  run('install', '--replace');
+  run('doctor');
+  run('uninstall');
+  assert.equal(read(lead), 'local');
+});
+
 test('doctor detects drift and uninstall protects edits before removing any payloads', t => {
   const { run, reject, read, write } = fixture(t);
   run('install', ...all);

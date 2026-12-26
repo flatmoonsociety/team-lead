@@ -42,7 +42,7 @@ On Claude, use `/team-lead`. To draft a handoff without dispatching anyone, use 
 3. **Review.** Fresh reviewers get the criteria and a pinned revision or complete change. They check behavior and failure cases, reproduce defects and return PASS, FAIL or BLOCKED. After fixes, the lead requests a fresh check of the updated artifact.
 4. **Verify.** The lead runs the project's checks and reports model execution, coverage, fixes and remaining uncertainty. Approval of the spec alone never authorizes a push, merge or deployment.
 
-For example, on a risky data migration Astra might ask Fable to challenge the plan, keep the migration itself and ask Opus to test rollback. A second reviewer can check behavior independently. If Claude also wrote part of the change, a fresh OpenAI reviewer can examine that part. Fable and Opus are different models in the same family. For a small fix the lead can do the edit and use one reviewer.
+For example, on a risky data migration Astra might ask Fable to challenge the plan, keep the migration itself and ask Opus to test rollback. A second reviewer can check behavior independently. If Claude also wrote part of the change, a fresh OpenAI reviewer can examine that part. Fable and Opus are different models in the same family. A fresh agent using Astra can review Claude’s work even if the lead uses Astra. The authors themselves cannot approve any part of the change. For a small fix the lead can do the edit and use one reviewer.
 
 ## Configure your team
 
@@ -95,10 +95,12 @@ node setup.mjs doctor
 
 - `install` updates previously installed targets and keeps your policy. Preview changes with `--dry-run`. To try a separate installation use `--home PATH` consistently on setup commands.
 - If a pre-existing skill differs, installation stops before changing files. Inspect the paths first. `node setup.mjs install --replace` saves original file contents in the local `~/.agents/team-lead/install.json` and takes over those paths. Keep that record private.
-- `doctor` checks local configuration and installed files. Live provider availability is checked during a task. If a managed file has local edits, save your changes separately and restore its installed version before updating or removing it.
+- `doctor` checks local configuration and installed files. Live provider availability is checked during a task. Rerun `install` to repair missing files. If an interrupted first replacement left the exact original in place, repeat `install --replace`. If a managed file has local edits, save your changes separately and restore its installed version before updating or removing it.
 - `node setup.mjs uninstall` removes managed files across all installed targets and restores pre-existing contents. Your configuration and unrelated files stay in place.
 
 The installer uses the standard home locations `~/.codex/skills`, `~/.claude/skills`, `~/.claude/agents`, `~/.gemini/config/skills` and `~/.agents/skills/team-charter`. It leaves global instruction files and provider credentials alone.
+
+For another home profile such as `~/.claude_work` or `~/.codex-local`, use `node setup.mjs install --targets claude_work,codex-local`. Named targets accept a lowercase `claude` or `codex` prefix, a hyphen or underscore, and a suffix of lowercase letters, digits, hyphens and underscores beginning with a letter or digit. The installer does not infer custom directories from environment variables or support arbitrary paths outside the home. All profiles share one policy.
 
 ## Development
 

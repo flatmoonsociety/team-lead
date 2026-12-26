@@ -77,7 +77,7 @@ export function routes(config, catalog, authors = []) {
     for (const provider of providers) {
       const id = provider.providerInstanceId
       const reject = reason => excluded.push({ model, providerInstanceId: id, reason })
-      if (provider.canRunChildTask !== true) {
+      if (provider.enabled === false || provider.canRunChildTask !== true) {
         reject('child dispatch disabled')
         continue
       }
@@ -99,6 +99,7 @@ export function routes(config, catalog, authors = []) {
       }
       const target = { providerInstanceId: id, model }
       if (options) target.options = options
+      // A target creates a new agent. This list never licenses reuse of an authoring session.
       const eligible = entry.roles ?? roles
       const covers = eligible.includes('reviewer') ? authors.filter(author => author !== family) : []
       candidates.push({ target, family, roles: eligible, crossFamilyFor: covers })
