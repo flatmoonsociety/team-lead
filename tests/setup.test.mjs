@@ -144,6 +144,25 @@ test('repairs missing files and resumes an interrupted replacement without losin
   assert.equal(read(lead), 'original');
 });
 
+test('an interrupted update accepts the recorded previous version only until recovery', t => {
+  const { run, reject, read, write } = fixture(t);
+  run('install');
+  const path = '.agents/team-lead/install.json';
+  const record = JSON.parse(read(path));
+  const previous = read(charter);
+  record.pending = { [lead]: record.files[charter].hash };
+  write(path, JSON.stringify(record));
+  write(lead, previous + 'edited');
+  reject('install', '--replace');
+  write(lead, previous);
+  reject('doctor');
+  run('install');
+  run('doctor');
+  assert.equal(JSON.parse(read(path)).pending, undefined);
+  write(lead, previous);
+  reject('install');
+});
+
 test('updating an older file list adds new payloads and preserves pre-existing files', t => {
   const { run, reject, read, write } = fixture(t);
   run('install');

@@ -159,12 +159,14 @@ function main() {
   }
   state.targets = [...new Set([...state.targets, ...requested])]
   const conflicts = []
+  const pending = {}
   for (const [key, source] of payload(state.targets)) {
     const record = state.files[key]
     if (!record && command === 'uninstall') continue
     const before = current(home, key)
     const original = record?.original == null ? null : Buffer.from(record.original, 'base64')
-    if (record && before && digest(before) !== record.hash) {
+    const hash = before && digest(before)
+    if (record && before && hash !== record.hash && hash !== state.pending?.[key]) {
       // After an interrupted first install a path may still contain its exact original.
       if (!same(original, before) || !(v.replace || command === 'uninstall')) {
         throw new Error('Local changes at ' + key + '. Save edits and restore the installed version first.')
@@ -180,8 +182,10 @@ function main() {
       continue
     }
     if (!record && before && !before.equals(after) && !v.replace) conflicts.push(key)
+    const nextHash = digest(after)
+    if (record && hash && hash !== nextHash) pending[key] = hash
     state.files[key] = {
-      hash: digest(after), original: record ? record.original : before?.toString('base64') ?? null
+      hash: nextHash, original: record ? record.original : before?.toString('base64') ?? null
     }
     changes.push({ key, before, after })
   }
@@ -194,8 +198,16 @@ function main() {
       '. Live provider access is checked by the lead.')
   }
   // Save originals before replacing anything. Remove the record last on uninstall.
-  if (command === 'uninstall') changes.push({ key: manifest, before: beforeState, after: null })
-  else changes.unshift({ key: manifest, before: beforeState, after: json(state) })
+  if (command === 'uninstall') {
+    changes.push({ key: manifest, before: beforeState, after: null })
+  } else {
+    // During updates both revisions are valid until all writes have landed.
+    delete state.pending
+    const finalState = json(state)
+    const checkpoint = Object.keys(pending).length ? json({ ...state, pending }) : finalState
+    changes.unshift({ key: manifest, before: beforeState, after: checkpoint })
+    if (checkpoint !== finalState) changes.push({ key: manifest, before: checkpoint, after: finalState })
+  }
   apply(home, changes, dryRun)
   console.log((dryRun ? 'Preview complete' : 'Done') + '. Policy: ' + join(home, settings))
 }
