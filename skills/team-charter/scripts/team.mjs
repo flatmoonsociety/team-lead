@@ -18,7 +18,14 @@ function checkKeys(value, allowed, label) {
 }
 
 export function validate(config) {
-  checkKeys(config, ['profile', 'preferredLead', 'maxParallel', 'review', 'models'], 'config')
+  checkKeys(config, ['profile', 'preferredLead', 'maxParallel', 'review', 'models',
+    'direct', 'codexProfile', 'claudeProfile'], 'config')
+  if ('direct' in config) requireValue(typeof config.direct === 'boolean', 'Invalid direct toggle')
+  for (const name of ['codex', 'claude']) {
+    const key = name + 'Profile'
+    if (key in config) requireValue(typeof config[key] === 'string' &&
+      new RegExp('^' + name + '(?:[-_][a-z0-9][a-z0-9_-]*)?$').test(config[key]), 'Invalid ' + key)
+  }
   requireValue(['quality', 'balanced', 'lean'].includes(config.profile), 'Invalid profile')
   requireValue(isId(config.preferredLead), 'Invalid preferredLead')
   requireValue(Number.isSafeInteger(config.maxParallel) && config.maxParallel >= 1,
