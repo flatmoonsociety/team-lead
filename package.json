@@ -1,0 +1,14 @@
+{
+  "name": "team-lead-skills",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adaptive multi-agent coding skills for T3 Code with independent review and a single accountable lead.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "doctor": "node setup.mjs doctor"
+  }
+}

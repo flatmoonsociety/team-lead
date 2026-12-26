@@ -1,0 +1,4 @@
+interface:
+  display_name: "Team Lead"
+  short_description: "Choose agents, coordinate work and verify the result"
+  default_prompt: "Use $team-lead to plan this change and coordinate independent review after I approve the spec."

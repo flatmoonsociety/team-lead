@@ -1,0 +1,4 @@
+interface:
+  display_name: "Team Brief"
+  short_description: "Write a self-contained handoff for another agent"
+  default_prompt: "Use $brief to prepare a read-only review handoff for this change."
